@@ -1,7 +1,10 @@
 [package]
 name = "plato-tile-validate"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 description = "Tile quality validation pipeline — confidence, freshness, completeness, consistency"
+license = "MIT"
+repository = "https://github.com/SuperInstance/plato-tile-validate"
+exclude = [".github/", "target/"]
 
 [dependencies]
