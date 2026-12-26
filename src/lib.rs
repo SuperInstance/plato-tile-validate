@@ -28,8 +28,12 @@ pub struct ValidationResult {
 }
 
 impl ValidationResult {
-    pub fn pass_count(&self) -> usize { self.checks.iter().filter(|c| c.passed).count() }
-    pub fn fail_count(&self) -> usize { self.checks.iter().filter(|c| !c.passed).count() }
+    pub fn pass_count(&self) -> usize {
+        self.checks.iter().filter(|c| c.passed).count()
+    }
+    pub fn fail_count(&self) -> usize {
+        self.checks.iter().filter(|c| !c.passed).count()
+    }
 
     pub fn get_check(&self, name: &str) -> Option<&ValidationCheck> {
         self.checks.iter().find(|c| c.name == name)
@@ -70,7 +74,7 @@ impl Default for ValidationConfig {
             min_content_length: 10,
             max_content_length: 100_000,
             freshness_window_secs: 7 * 24 * 3600, // 7 days
-            min_success_rate: 0.0, // no usage needed for new tiles
+            min_success_rate: 0.0,                // no usage needed for new tiles
             min_usage_count: 0,
             similarity_threshold: 0.9,
             acceptance_threshold: 0.6,
@@ -86,7 +90,10 @@ pub struct TileValidator {
 
 impl TileValidator {
     pub fn new(config: ValidationConfig) -> Self {
-        Self { config, existing_contents: Vec::new() }
+        Self {
+            config,
+            existing_contents: Vec::new(),
+        }
     }
 
     pub fn with_defaults() -> Self {
@@ -95,7 +102,8 @@ impl TileValidator {
 
     /// Register an existing tile for similarity checking.
     pub fn register_existing(&mut self, id: &str, content: &str) {
-        self.existing_contents.push((id.to_string(), content.to_string()));
+        self.existing_contents
+            .push((id.to_string(), content.to_string()));
     }
 
     /// Run all validation checks on a tile.
@@ -116,21 +124,35 @@ impl TileValidator {
         };
         let accepted = overall_score >= self.config.acceptance_threshold;
 
-        ValidationResult { checks, overall_score, accepted }
+        ValidationResult {
+            checks,
+            overall_score,
+            accepted,
+        }
     }
 
     /// Check confidence meets minimum.
     fn check_confidence(&self, tile: &TileInput) -> ValidationCheck {
         let passed = tile.confidence >= self.config.min_confidence;
-        let score = if passed { 1.0 } else { tile.confidence / self.config.min_confidence };
+        let score = if passed {
+            1.0
+        } else {
+            tile.confidence / self.config.min_confidence
+        };
         ValidationCheck {
             name: "confidence".to_string(),
             passed,
             score,
             reason: if passed {
-                format!("confidence {:.2} >= {:.2}", tile.confidence, self.config.min_confidence)
+                format!(
+                    "confidence {:.2} >= {:.2}",
+                    tile.confidence, self.config.min_confidence
+                )
             } else {
-                format!("confidence {:.2} < {:.2}", tile.confidence, self.config.min_confidence)
+                format!(
+                    "confidence {:.2} < {:.2}",
+                    tile.confidence, self.config.min_confidence
+                )
             },
         }
     }
@@ -141,7 +163,9 @@ impl TileValidator {
         let too_short = len < self.config.min_content_length;
         let too_long = len > self.config.max_content_length;
         let passed = !too_short && !too_long;
-        let score = if passed { 1.0 } else if too_short {
+        let score = if passed {
+            1.0
+        } else if too_short {
             len as f64 / self.config.min_content_length as f64
         } else {
             0.0
@@ -150,7 +174,10 @@ impl TileValidator {
             name: "content_length".to_string(),
             passed,
             score: score.min(1.0),
-            reason: format!("content length {} (min: {}, max: {})", len, self.config.min_content_length, self.config.max_content_length),
+            reason: format!(
+                "content length {} (min: {}, max: {})",
+                len, self.config.min_content_length, self.config.max_content_length
+            ),
         }
     }
 
@@ -159,14 +186,19 @@ impl TileValidator {
         // Use current time of 0 for testing; compare refreshed_at
         let age = tile.refreshed_at;
         let within_window = age <= self.config.freshness_window_secs;
-        let score = if within_window { 1.0 } else {
+        let score = if within_window {
+            1.0
+        } else {
             (self.config.freshness_window_secs as f64 / age.max(1) as f64).min(1.0)
         };
         ValidationCheck {
             name: "freshness".to_string(),
             passed: within_window,
             score,
-            reason: format!("age {}s (window: {}s)", age, self.config.freshness_window_secs),
+            reason: format!(
+                "age {}s (window: {}s)",
+                age, self.config.freshness_window_secs
+            ),
         }
     }
 
@@ -184,14 +216,19 @@ impl TileValidator {
         let usage_ok = tile.usage_count >= self.config.min_usage_count;
         let rate_ok = tile.success_rate >= self.config.min_success_rate;
         let passed = usage_ok && rate_ok;
-        let score = if passed { 1.0 } else {
+        let score = if passed {
+            1.0
+        } else {
             (tile.success_rate * 0.5 + if usage_ok { 0.5 } else { 0.0 }).min(1.0)
         };
         ValidationCheck {
             name: "usage_quality".to_string(),
             passed,
             score,
-            reason: format!("usage {} (min: {}), rate {:.2}", tile.usage_count, self.config.min_usage_count, tile.success_rate),
+            reason: format!(
+                "usage {} (min: {}), rate {:.2}",
+                tile.usage_count, self.config.min_usage_count, tile.success_rate
+            ),
         }
     }
 
@@ -222,11 +259,18 @@ impl TileValidator {
         ValidationCheck {
             name: "similarity".to_string(),
             passed,
-            score: if self.existing_contents.is_empty() { 1.0 } else { 1.0 - max_sim },
+            score: if self.existing_contents.is_empty() {
+                1.0
+            } else {
+                1.0 - max_sim
+            },
             reason: if most_similar.is_empty() {
                 "no existing tiles to compare".to_string()
             } else {
-                format!("max similarity {:.2} to '{}' (threshold: {:.2})", max_sim, most_similar, self.config.similarity_threshold)
+                format!(
+                    "max similarity {:.2} to '{}' (threshold: {:.2})",
+                    max_sim, most_similar, self.config.similarity_threshold
+                )
             },
         }
     }
@@ -236,8 +280,12 @@ impl TileValidator {
 fn jaccard_similarity(a: &str, b: &str) -> f64 {
     let words_a: std::collections::HashSet<&str> = a.split_whitespace().collect();
     let words_b: std::collections::HashSet<&str> = b.split_whitespace().collect();
-    if words_a.is_empty() && words_b.is_empty() { return 1.0; }
-    if words_a.is_empty() || words_b.is_empty() { return 0.0; }
+    if words_a.is_empty() && words_b.is_empty() {
+        return 1.0;
+    }
+    if words_a.is_empty() || words_b.is_empty() {
+        return 0.0;
+    }
     let intersection = words_a.intersection(&words_b).count();
     let union = words_a.union(&words_b).count();
     intersection as f64 / union as f64
@@ -264,7 +312,10 @@ mod tests {
     #[test]
     fn test_accepts_good_tile() {
         let v = TileValidator::with_defaults();
-        let tile = make_tile("This is a valid knowledge tile with sufficient content length.", 0.8);
+        let tile = make_tile(
+            "This is a valid knowledge tile with sufficient content length.",
+            0.8,
+        );
         let result = v.validate(&tile);
         assert!(result.accepted);
         assert!(result.overall_score >= 0.6);
@@ -352,7 +403,10 @@ mod tests {
         let v = TileValidator::with_defaults();
         let tile = make_tile("Valid content.", 0.1); // low confidence
         let result = v.validate(&tile);
-        assert_eq!(result.pass_count() + result.fail_count(), result.checks.len());
+        assert_eq!(
+            result.pass_count() + result.fail_count(),
+            result.checks.len()
+        );
         assert!(result.fail_count() >= 1);
     }
 
