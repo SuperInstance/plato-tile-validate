@@ -1,13 +1,5 @@
-//! # plato-tile-validate
-//! Tile quality validation pipeline.
-//!
-//! Before a tile enters the fleet knowledge base, it passes through
-//! validation gates: confidence check, freshness check, completeness
-//! check, and consistency check against existing tiles.
-//!
-//! From JC1's Living Knowledge: tiles that survive challenge get boosted.
-//! This crate is the gatekeeper.
-
+#![doc = include_str!("../README.md")]
+#![forbid(unsafe_code)]
 use std::time::{SystemTime, UNIX_EPOCH};
 
 /// Validation result for a single check.
@@ -546,7 +538,3 @@ mod gate_tests {
         }
     }
 }
-
-#[cfg(doctest)]
-#[doc = include_str!("../README.md")]
-struct ReadmeDoctests;
